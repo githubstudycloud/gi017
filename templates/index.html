@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLM代理服务器管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            background: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .server-list {
+            margin-top: 30px;
+        }
+
+        .server-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .server-item h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .server-item p {
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .server-item .actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-enabled {
+            background: #27ae60;
+            color: white;
+        }
+
+        .status-disabled {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .api-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .api-info h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .api-endpoint {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .api-endpoint code {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 GLM代理服务器管理</h1>
+            <p>统一管理多个GLM模型服务器，支持OpenAI和Claude Code双格式</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('servers')">服务器配置</button>
+            <button class="tab" onclick="switchTab('tools')">工具映射</button>
+            <button class="tab" onclick="switchTab('api')">API文档</button>
+        </div>
+
+        <div id="servers" class="tab-content active">
+            <h2>添加服务器</h2>
+            <form id="serverForm" style="margin-top: 20px;">
+                <div class="form-group">
+                    <label>服务器ID</label>
+                    <input type="text" id="serverId" placeholder="例如: glm4-main" required>
+                </div>
+                <div class="form-group">
+                    <label>服务器名称</label>
+                    <input type="text" id="serverName" placeholder="例如: GLM4.7 主服务器" required>
+                </div>
+                <div class="form-group">
+                    <label>服务器地址</label>
+                    <input type="text" id="serverUrl" placeholder="例如: http://localhost:8000" required>
+                </div>
+                <div class="form-group">
+                    <label>API密钥</label>
+                    <input type="text" id="serverApiKey" placeholder="your-api-key" required>
+                </div>
+                <div class="form-group">
+                    <label>支持的模型 (逗号分隔)</label>
+                    <input type="text" id="serverModels" placeholder="glm-4.7, glm-4.7-tools" required>
+                </div>
+                <button type="submit" class="btn btn-primary">添加服务器</button>
+            </form>
+
+            <div class="server-list">
+                <h2>服务器列表</h2>
+                <div id="serverListContainer"></div>
+            </div>
+        </div>
+
+        <div id="tools" class="tab-content">
+            <h2>工具映射配置</h2>
+            <p style="color: #666; margin-bottom: 20px;">配置工具后，模型可以自动调用这些工具</p>
+
+            <form id="toolForm" style="margin-top: 20px;">
+                <div class="form-group">
+                    <label>工具名称</label>
+                    <input type="text" id="toolName" placeholder="例如: computer_use" required>
+                </div>
+                <div class="form-group">
+                    <label>工具描述</label>
+                    <textarea id="toolDesc" placeholder="工具的功能描述" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">添加工具</button>
+            </form>
+
+            <div class="server-list">
+                <h2>工具列表</h2>
+                <div id="toolListContainer"></div>
+            </div>
+        </div>
+
+        <div id="api" class="tab-content">
+            <h2>API接口文档</h2>
+            <p style="color: #666; margin-bottom: 20px;">代理服务器提供3个API接口，支持不同的使用场景</p>
+
+            <div class="api-info">
+                <h3>1. OpenAI兼容接口</h3>
+                <p style="color: #666; margin-bottom: 10px;">标准OpenAI格式，完全兼容OpenAI SDK</p>
+                <div class="api-endpoint">
+                    <code>POST /v1/chat/completions</code>
+                </div>
+
+                <h3 style="margin-top: 30px;">2. Claude Code风格接口</h3>
+                <p style="color: #666; margin-bottom: 10px;">专用于Claude Code风格请求</p>
+                <div class="api-endpoint">
+                    <code>POST /v1/claude/chat/completions</code>
+                </div>
+
+                <h3 style="margin-top: 30px;">3. 增强工具调用接口</h3>
+                <p style="color: #666; margin-bottom: 10px;">自动注入配置的工具映射</p>
+                <div class="api-endpoint">
+                    <code>POST /v1/tools/chat/completions</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'servers') {
+                loadServers();
+            } else if (tabName === 'tools') {
+                loadTools();
+            }
+        }
+
+        async function loadServers() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config/servers`);
+                const result = await response.json();
+                const container = document.getElementById('serverListContainer');
+
+                if (result.success && result.data.length > 0) {
+                    container.innerHTML = result.data.map(server => `
+                        <div class="server-item">
+                            <h3>${server.name}</h3>
+                            <p><strong>ID:</strong> ${server.id}</p>
+                            <p><strong>地址:</strong> ${server.url}</p>
+                            <p><strong>模型:</strong> ${server.models.join(', ')}</p>
+                            <span class="status-badge ${server.enabled ? 'status-enabled' : 'status-disabled'}">
+                                ${server.enabled ? '已启用' : '已禁用'}
+                            </span>
+                            <div class="actions">
+                                <button class="btn btn-danger" onclick="deleteServer('${server.id}')">删除</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p style="color: #999;">暂无服务器配置</p>';
+                }
+            } catch (error) {
+                console.error('加载服务器失败:', error);
+            }
+        }
+
+        async function loadTools() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config/tools`);
+                const result = await response.json();
+                const container = document.getElementById('toolListContainer');
+
+                if (result.success && result.data.length > 0) {
+                    container.innerHTML = result.data.map(tool => `
+                        <div class="server-item">
+                            <h3>${tool.name}</h3>
+                            <p>${tool.description}</p>
+                            <span class="status-badge ${tool.enabled ? 'status-enabled' : 'status-disabled'}">
+                                ${tool.enabled ? '已启用' : '已禁用'}
+                            </span>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p style="color: #999;">暂无工具配置</p>';
+                }
+            } catch (error) {
+                console.error('加载工具失败:', error);
+            }
+        }
+
+        document.getElementById('serverForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                id: document.getElementById('serverId').value,
+                name: document.getElementById('serverName').value,
+                url: document.getElementById('serverUrl').value,
+                api_key: document.getElementById('serverApiKey').value,
+                models: document.getElementById('serverModels').value.split(',').map(m => m.trim())
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/config/servers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    alert('服务器添加成功！');
+                    document.getElementById('serverForm').reset();
+                    loadServers();
+                } else {
+                    alert('添加失败: ' + result.error);
+                }
+            } catch (error) {
+                alert('添加失败: ' + error);
+            }
+        });
+
+        document.getElementById('toolForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById('toolName').value,
+                description: document.getElementById('toolDesc').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/config/tools`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    alert('工具添加成功！');
+                    document.getElementById('toolForm').reset();
+                    loadTools();
+                } else {
+                    alert('添加失败: ' + result.error);
+                }
+            } catch (error) {
+                alert('添加失败: ' + error);
+            }
+        });
+
+        async function deleteServer(serverId) {
+            if (!confirm('确定要删除此服务器吗？')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/config/servers/${serverId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    alert('删除成功！');
+                    loadServers();
+                } else {
+                    alert('删除失败: ' + result.error);
+                }
+            } catch (error) {
+                alert('删除失败: ' + error);
+            }
+        }
+
+        // 初始加载
+        loadServers();
+    </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "proxy_servers": [
+    {
+      "id": "glm4-main",
+      "name": "GLM4.7 主服务器",
+      "url": "http://localhost:8000",
+      "api_key": "your-api-key",
+      "models": ["glm-4.7", "glm-4.7-tools"],
+      "enabled": true
+    }
+  ],
+  "tool_mappings": [
+    {
+      "name": "computer_use",
+      "description": "计算机控制工具集",
+      "enabled": true
+    },
+    {
+      "name": "web_search",
+      "description": "网络搜索工具",
+      "enabled": true
+    }
+  ],
+  "proxy_port": 5000,
+  "log_level": "INFO"
+}
